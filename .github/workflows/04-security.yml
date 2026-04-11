@@ -1,0 +1,53 @@
+# ワークフロー④ セキュリティスキャン — 依存パッケージの脆弱性を検出
+#
+# 確認ポイント:
+#   - package.json に古い lodash (4.17.4) が含まれており脆弱性が検出される
+#   - "Security" タブに結果が集約される
+#   - npm audit の終了コードによってジョブが失敗する様子が見える
+#
+# ※ lodash を最新版にアップデートすると脆弱性が消えることも確認できる
+
+name: Security Scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 1 * * 1"   # 毎週月曜 01:00 UTC に定期スキャン
+
+jobs:
+  audit:
+    name: npm audit（依存パッケージのチェック）
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - run: npm install
+
+      # HIGH / CRITICAL レベルの脆弱性があればジョブを失敗させる
+      # --audit-level=high を moderate に下げると中程度も検出できる
+      - name: npm audit を実行
+        run: npm audit --audit-level=high
+        continue-on-error: true   # ← まず結果を見たいので失敗してもワークフロー自体は続ける
+
+      # 結果を JSON ファイルとして保存しておく
+      - name: 監査レポートを保存
+        run: npm audit --json > audit-report.json || true
+
+      - name: 監査レポートをアーティファクトとしてアップロード
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-report
+          path: audit-report.json
+          retention-days: 30
+
+  # 試してみよう: continue-on-error を外すと
+  # lodash の脆弱性でジョブが赤バツになることを確認できる

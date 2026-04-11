@@ -1,0 +1,51 @@
+# ワークフロー⑤ スケジュール実行 — cron で定時ジョブを動かす
+#
+# 確認ポイント:
+#   - Actions タブで "Run workflow" ボタンから手動実行できる（workflow_dispatch）
+#   - スケジュール実行は UTC 基準（JST = UTC+9）
+#   - ジョブのログにシステム情報とテスト結果が表示される
+#
+# 手動実行の方法:
+#   GitHub の Actions タブ → "Scheduled Tasks" → "Run workflow"
+
+name: Scheduled Tasks
+
+on:
+  schedule:
+    - cron: "0 0 * * *"   # 毎日 00:00 UTC（JST 9:00）
+  workflow_dispatch:       # ← これがあると手動実行ボタンが表示される
+    inputs:
+      reason:
+        description: "実行理由（任意）"
+        required: false
+        default: "手動実行"
+
+jobs:
+  daily-check:
+    name: 日次ヘルスチェック
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - run: npm ci
+
+      - name: テストを実行
+        run: npm test
+
+      # 実行日時・環境情報をログに残す
+      - name: 実行サマリーを記録
+        run: |
+          echo "## 日次チェック結果" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| 項目 | 値 |" >> $GITHUB_STEP_SUMMARY
+          echo "| --- | --- |" >> $GITHUB_STEP_SUMMARY
+          echo "| 実行日時 | $(date -u '+%Y-%m-%d %H:%M UTC') |" >> $GITHUB_STEP_SUMMARY
+          echo "| Node.js | $(node -v) |" >> $GITHUB_STEP_SUMMARY
+          echo "| 実行理由 | ${{ github.event.inputs.reason || 'スケジュール' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| ステータス | テスト通過 ✓ |" >> $GITHUB_STEP_SUMMARY

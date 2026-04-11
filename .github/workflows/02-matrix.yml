@@ -1,0 +1,41 @@
+# ワークフロー② マトリックス — 複数バージョンで並列テスト
+#
+# 確認ポイント:
+#   - Actions タブで 3つのジョブが同時に走るのが見える
+#   - ジョブ名が "test (18)", "test (20)", "test (22)" になっている
+#   - どれか1つが失敗しても他は継続して実行される
+
+name: Matrix CI
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    name: test (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false    # 1つ失敗しても他のジョブを止めない
+      matrix:
+        node-version: [18, 20, 22]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Node.js ${{ matrix.node-version }} をセットアップ
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: "npm"
+
+      - run: npm ci
+      - run: npm test
+
+      # どのバージョンで実行されたかログに残す
+      - name: 実行環境を表示
+        run: |
+          echo "Node.js: $(node -v)"
+          echo "npm: $(npm -v)"
+          echo "OS: $(uname -s)"

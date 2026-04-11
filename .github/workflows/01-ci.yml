@@ -1,0 +1,49 @@
+# ワークフロー① CI — push / PR のたびにテストを実行する
+#
+# 確認ポイント:
+#   - コードを push すると Actions タブにジョブが現れる
+#   - テストが全部通れば緑のチェック、失敗すれば赤バツになる
+#   - PR を出したときもこのワークフローが動く
+
+name: CI
+
+on:
+  push:
+    branches: ["**"]      # 全ブランチへの push
+  pull_request:
+    branches: [main]      # main への PR
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. リポジトリのコードを Runner に取得
+      - name: コードをチェックアウト
+        uses: actions/checkout@v4
+
+      # 2. Node.js をセットアップ
+      - name: Node.js をセットアップ
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      # 3. 依存パッケージをインストール
+      - name: 依存パッケージをインストール
+        run: npm ci
+
+      # 4. テストを実行
+      - name: テストを実行
+        run: npm test
+
+      # 5. カバレッジレポートをアーティファクトとして保存
+      - name: カバレッジを計測
+        run: npm run test:coverage
+
+      - name: カバレッジレポートをアップロード
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/
+          retention-days: 7   # 7日後に自動削除
