@@ -1,0 +1,64 @@
+# ワークフロー⑥ ビルド → ハッシュ記録 → 検証 → デプロイ
+
+name: Verify and Deploy
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  # ビルドRunner（Secretsなし）
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: 依存パッケージをインストール
+        run: npm ci --ignore-scripts
+
+      - name: テストを実行
+        run: npm test
+
+      - name: ビルドを実行
+        run: npm run build
+
+      - name: 成果物のハッシュを記録
+        run: sha256sum dist/* > dist.sha256
+
+      - name: 成果物とハッシュをアップロード
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: build-artifact-deploy
+          path: |
+            dist/
+            dist.sha256
+
+  # デプロイRunner（buildが成功した後だけ実行）
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: 成果物をダウンロード
+        uses: actions/download-artifact@95815c38cf2ff2164869cbab79da8d1f422bc89e # v4
+        with:
+          name: build-artifact-deploy
+
+      - name: 成果物のハッシュを検証
+        run: sha256sum -c dist.sha256
+
+      - name: デプロイ（検証済み）
+        run: |
+          echo "ハッシュ検証通過 → デプロイ実行"
+          echo "実際はここで aws ecs update-service 等を実行する"
+          echo "本番SecretsはこのJobだけに渡す"
