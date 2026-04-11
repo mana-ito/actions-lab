@@ -7,21 +7,16 @@ on:
     branches: [main]
 
 jobs:
-  # ビルドRunner（Secretsなし）
   build:
     runs-on: ubuntu-latest
     permissions:
       contents: read
 
     steps:
-      # 一番最初のステップとして追加
       - uses: step-security/harden-runner@v2
         with:
-          egress-policy: audit   # まず記録モード
+          egress-policy: audit
 
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4    
-
-    steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -49,7 +44,6 @@ jobs:
             dist/
             dist.sha256
 
-  # デプロイRunner（buildが成功した後だけ実行）
   deploy:
     needs: build
     runs-on: ubuntu-latest
@@ -64,8 +58,6 @@ jobs:
 
       - name: 成果物のハッシュを検証
         run: sha256sum -c dist.sha256
-
-
 
       - name: デプロイ（検証済み）
         run: |
