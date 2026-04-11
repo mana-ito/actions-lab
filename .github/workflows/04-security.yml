@@ -1,9 +1,4 @@
 # ワークフロー④ セキュリティスキャン — 依存パッケージの脆弱性を検出
-#
-# 確認ポイント:
-#   - package.json に古い lodash (4.17.4) が含まれており脆弱性が検出される
-#   - npm audit の終了コードによってジョブが失敗する様子が見える
-#   - ビルド成果物のハッシュを記録してアーティファクトとして保存する
 
 name: Security Scan
 
@@ -28,33 +23,20 @@ jobs:
           node-version: "20"
           cache: "npm"
 
-      # npm install → npm ci --ignore-scripts に変更（postinstall を無効化）
       - name: 依存パッケージをインストール
         run: npm ci --ignore-scripts
 
       # HIGH / CRITICAL レベルの脆弱性があればジョブを失敗させる
       - name: npm audit を実行
         run: npm audit --audit-level=high
-        continue-on-error: true   # まず結果を見たいので失敗してもワークフロー自体は続ける
+        continue-on-error: true
 
       # 結果を JSON ファイルとして保存
       - name: 監査レポートを保存
         run: npm audit --json > audit-report.json || true
 
-      # ビルドを実行して成果物を生成
-      - name: ビルドを実行
-        run: npm run build
-
-      # 成果物のハッシュを記録（改ざん検知用）
-      - name: 成果物のハッシュを記録
-        run: sha256sum dist/* > dist.sha256
-
-      # 成果物・ハッシュ・監査レポートをまとめて保存
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: build-artifact
-          path: |
-            dist/
-            dist.sha256
-            audit-report.json
+          name: audit-report
+          path: audit-report.json
           retention-days: 30
