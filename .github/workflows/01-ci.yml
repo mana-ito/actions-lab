@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read   # コードの読み取りのみ    
+      id-token: write   # 追加
 
     steps:
       # 1. リポジトリのコードを Runner に取得
@@ -30,6 +31,11 @@ jobs:
         with:
           node-version: "20"
           cache: "npm"
+
+      - name: Takumi Guard をセットアップ
+        uses: flatt-security/setup-takumi-guard-npm@v1
+        with:
+          bot-id: "BT01KNY315C834YT0J4F9DB1TG1E"
 
       # 3. 依存パッケージをインストール
       - name: 依存パッケージをインストール

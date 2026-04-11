@@ -17,6 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read   # コードの読み取りのみ    
+      id-token: write
 
     strategy:
       fail-fast: false    # 1つ失敗しても他のジョブを止めない
@@ -31,6 +32,11 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: "npm"
+
+      - name: Takumi Guard をセットアップ
+        uses: flatt-security/setup-takumi-guard-npm@v1
+        with:
+          bot-id: "BT01KNY315C834YT0J4F9DB1TG1E"
 
       - run: npm ci --ignore-scripts
       - run: npm test

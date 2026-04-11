@@ -26,7 +26,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read   # コードの読み取りのみ
-      
+      id-token: write   # Takumi Guard の OIDC 認証に必要
+
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
 
@@ -34,6 +35,11 @@ jobs:
         with:
           node-version: "20"
           cache: "npm"
+
+      - name: Takumi Guard をセットアップ
+        uses: flatt-security/setup-takumi-guard-npm@v1
+        with:
+          bot-id: "BT01KNY315C834YT0J4F9DB1TG1E"
 
       - run: npm ci --ignore-scripts
 
