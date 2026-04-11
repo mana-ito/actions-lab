@@ -4,3 +4,4 @@ audit-report.json
 .env
 *.pem
 dist/
+dist.sha256
