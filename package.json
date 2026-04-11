@@ -6,7 +6,8 @@
   "scripts": {
     "test": "jest",
     "test:coverage": "jest --coverage",
-    "lint": "echo '(リントのサンプル) 問題なし'"
+    "lint": "echo '(リントのサンプル) 問題なし'",
+    "build": "mkdir -p dist && cp src/calculator.js dist/calculator.min.js"
   },
   "devDependencies": {
     "jest": "^29.7.0"

@@ -3,3 +3,4 @@ coverage/
 audit-report.json
 .env
 *.pem
+dist/

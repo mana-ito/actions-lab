@@ -2,10 +2,8 @@
 #
 # 確認ポイント:
 #   - package.json に古い lodash (4.17.4) が含まれており脆弱性が検出される
-#   - "Security" タブに結果が集約される
 #   - npm audit の終了コードによってジョブが失敗する様子が見える
-#
-# ※ lodash を最新版にアップデートすると脆弱性が消えることも確認できる
+#   - ビルド成果物のハッシュを記録してアーティファクトとして保存する
 
 name: Security Scan
 
@@ -23,31 +21,40 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "20"
           cache: "npm"
 
-      - run: npm install
+      # npm install → npm ci --ignore-scripts に変更（postinstall を無効化）
+      - name: 依存パッケージをインストール
+        run: npm ci --ignore-scripts
 
       # HIGH / CRITICAL レベルの脆弱性があればジョブを失敗させる
-      # --audit-level=high を moderate に下げると中程度も検出できる
       - name: npm audit を実行
         run: npm audit --audit-level=high
-        continue-on-error: true   # ← まず結果を見たいので失敗してもワークフロー自体は続ける
+        continue-on-error: true   # まず結果を見たいので失敗してもワークフロー自体は続ける
 
-      # 結果を JSON ファイルとして保存しておく
+      # 結果を JSON ファイルとして保存
       - name: 監査レポートを保存
         run: npm audit --json > audit-report.json || true
 
-      - name: 監査レポートをアーティファクトとしてアップロード
-        uses: actions/upload-artifact@v4
-        with:
-          name: audit-report
-          path: audit-report.json
-          retention-days: 30
+      # ビルドを実行して成果物を生成
+      - name: ビルドを実行
+        run: npm run build
 
-  # 試してみよう: continue-on-error を外すと
-  # lodash の脆弱性でジョブが赤バツになることを確認できる
+      # 成果物のハッシュを記録（改ざん検知用）
+      - name: 成果物のハッシュを記録
+        run: sha256sum dist/* > dist.sha256
+
+      # 成果物・ハッシュ・監査レポートをまとめて保存
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: build-artifact
+          path: |
+            dist/
+            dist.sha256
+            audit-report.json
+          retention-days: 30
