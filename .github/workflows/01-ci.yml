@@ -16,6 +16,8 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read   # コードの読み取りのみ    
 
     steps:
       # 1. リポジトリのコードを Runner に取得

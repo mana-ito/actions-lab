@@ -20,6 +20,8 @@ jobs:
   # まずテストを通す
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read   # テストジョブは読み取りのみ    
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -33,7 +35,6 @@ jobs:
   release:
     needs: test    # ← test ジョブが成功した後だけ実行
     runs-on: ubuntu-latest
-
     # リリースを作成するためにリポジトリへの書き込み権限が必要
     permissions:
       contents: write
