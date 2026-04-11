@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      id-token: write   # Takumi Guard の OIDC 認証に必要
 
     steps:
       - uses: step-security/harden-runner@v2
@@ -23,6 +24,11 @@ jobs:
         with:
           node-version: "20"
           cache: "npm"
+
+      # Takumi Guard（bot-id付きで組織レベルのログ記録が有効）
+      - uses: flatt-security/setup-takumi-guard-npm@v1
+        with:
+          bot-id: "BT01KNY315C834YT0J4F9DB1TG1E"
 
       - name: 依存パッケージをインストール
         run: npm ci --ignore-scripts
